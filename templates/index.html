@@ -167,7 +167,7 @@
                   <!-- Action Buttons -->
                   <td>
                     <div class="action-buttons">
-                      <button class="btn btn-icon pomo-btn" onclick="openPomodoro({{ todo.Sno }}, '{{ todo.title|escape }}')" title="Focus Task">▶ Focus</button>
+                      <button class="btn btn-icon pomo-btn" data-todo-id="{{ todo.Sno }}" data-todo-title="{{ todo.title|escape }}" onclick="openPomodoro(this.dataset.todoId, this.dataset.todoTitle)" title="Focus Task">▶ Focus</button>
                       <a href="/edit/{{ todo.Sno }}" class="btn btn-icon edit-btn" title="Edit Task">✎ Edit</a>
                       
                       <form action="/toggle/{{ todo.Sno }}" method="POST" style="display: inline;">
