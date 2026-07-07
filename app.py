@@ -19,9 +19,6 @@ app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
-with app.app_context():
-    if os.environ.get('VERCEL') == '1' or 'VERCEL' in os.environ:
-        db.create_all()
 
 class Todo(db.Model):
     Sno = db.Column(db.Integer, primary_key=True)
@@ -40,6 +37,9 @@ class PomodoroLog(db.Model):
     duration_minutes = db.Column(db.Integer, default=25)
     completed_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+with app.app_context():
+    if os.environ.get('VERCEL') == '1' or 'VERCEL' in os.environ:
+        db.create_all()
 @app.route("/")
 def landing():
     return render_template("landing.html")
