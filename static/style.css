@@ -707,3 +707,35 @@ td {
     flex: 1 1 100%;
   }
 }
+
+/* Custom Legend for Doughnut Chart */
+.custom-legend {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 15px;
+  font-size: 0.9rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+  border: 1px solid var(--ink);
+}
+
+.completed-color {
+  background-color: var(--done-green);
+}
+
+.incomplete-color {
+  background-color: var(--accent);
+}

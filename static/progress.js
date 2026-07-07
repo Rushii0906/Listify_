@@ -47,13 +47,7 @@ function updateStatsAndChart() {
             responsive: true,
             plugins: {
               legend: {
-                labels: {
-                  color: '#2B2B2B',
-                  font: {
-                    family: 'Pontano Sans',
-                    size: 13
-                  }
-                }
+                display: false
               }
             }
           }
