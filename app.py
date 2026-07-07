@@ -1,3 +1,4 @@
+import os
 from flask import Flask, render_template, request, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
@@ -5,9 +6,22 @@ from datetime import datetime
 import calendar
 
 app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///todo.db'
+
+# Use writable /tmp directory for SQLite on Vercel, otherwise local SQLite/environment fallback
+if os.environ.get('VERCEL') == '1' or 'VERCEL' in os.environ:
+    database_url = 'sqlite:////tmp/todo.db'
+else:
+    database_url = os.environ.get('DATABASE_URL', 'sqlite:///todo.db')
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
+
+with app.app_context():
+    if os.environ.get('VERCEL') == '1' or 'VERCEL' in os.environ:
+        db.create_all()
 
 class Todo(db.Model):
     Sno = db.Column(db.Integer, primary_key=True)
