@@ -12,6 +12,14 @@ function updateStatsAndChart() {
 
       const completed = data.completed || 0;
       const incomplete = data.incomplete || 0;
+      
+      // Update center percentage text
+      const total = completed + incomplete;
+      const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const percentTextEl = document.getElementById('chart-percent');
+      if (percentTextEl) {
+        percentTextEl.textContent = `${percent}%`;
+      }
 
       const ctx = document.getElementById('progressChart');
       if (!ctx) return;
@@ -35,7 +43,7 @@ function updateStatsAndChart() {
             }]
           },
           options: {
-            cutout: '70%',
+            cutout: '78%', /* Sleek thin layout */
             responsive: true,
             plugins: {
               legend: {

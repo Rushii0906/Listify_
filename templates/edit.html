@@ -5,6 +5,7 @@
   <title>Edit Todo - Listify</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link href="https://fonts.googleapis.com/css2?family=Pontano+Sans:wght@300..700&family=Stint+Ultra+Expanded&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
 
@@ -44,12 +45,17 @@
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="btn btn-save">Save Changes</button>
-          <a href="/" class="btn btn-cancel">Cancel</a>
+          <button type="submit" class="btn btn-save">
+            <i data-lucide="save" style="width: 16px; height: 16px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i> Save Changes
+          </button>
+          <a href="/app" class="btn btn-cancel">Cancel</a>
         </div>
       </form>
     </div>
   </div>
 
+  <script>
+    lucide.createIcons();
+  </script>
 </body>
 </html>

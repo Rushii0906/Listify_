@@ -26,8 +26,12 @@ class PomodoroLog(db.Model):
     duration_minutes = db.Column(db.Integer, default=25)
     completed_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-@app.route("/", methods=["GET", "POST"])
-def home():
+@app.route("/")
+def landing():
+    return render_template("landing.html")
+
+@app.route("/app", methods=["GET", "POST"])
+def dashboard():
     if request.method == "POST":
         priority = request.form.get('priority', 'medium')
         due_date_str = request.form.get('due_date', '')
@@ -70,7 +74,7 @@ def home():
         todo = Todo(title=title, desc=desc, priority=priority, due_date=due_date)
         db.session.add(todo)
         db.session.commit()
-        return redirect("/")
+        return redirect("/app")
 
     allTodo = Todo.query.order_by(Todo.date_created.desc()).all()
     total = len(allTodo)
@@ -117,7 +121,7 @@ def edit(Sno):
         todo.priority = priority
         todo.due_date = due_date
         db.session.commit()
-        return redirect("/")
+        return redirect("/app")
 
     due_date_str = todo.due_date.strftime('%Y-%m-%d') if todo.due_date else ''
     return render_template("edit.html",
@@ -132,14 +136,14 @@ def delete(Sno):
     todo = Todo.query.filter_by(Sno=Sno).first_or_404()
     db.session.delete(todo)
     db.session.commit()
-    return redirect("/")
+    return redirect("/app")
 
 @app.route("/toggle/<int:Sno>", methods=["POST"])
 def toggle(Sno):
     todo = Todo.query.filter_by(Sno=Sno).first_or_404()
     todo.completed = not todo.completed
     db.session.commit()
-    return redirect("/")
+    return redirect("/app")
 
 @app.route("/pomodoro/start/<int:Sno>", methods=["POST"])
 def pomodoro_start(Sno):

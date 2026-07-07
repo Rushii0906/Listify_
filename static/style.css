@@ -184,9 +184,37 @@ h1, h2, h3, h4, .section-title, .navbar-glass {
   margin: 15px 0;
 }
 
-#progressChart {
-  max-width: 250px;
-  max-height: 250px;
+.chart-wrapper {
+  position: relative;
+  width: 250px;
+  height: 250px;
+}
+
+.chart-center-text {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+#chart-percent {
+  font-family: 'Stint Ultra Expanded', serif;
+  font-size: 2.2rem;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.chart-label {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .pomodoro-global-stats {
@@ -209,7 +237,19 @@ h1, h2, h3, h4, .section-title, .navbar-glass {
 }
 
 .search-box {
+  position: relative;
   flex: 1 1 250px;
+}
+
+.search-icon-inside {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--ink-muted);
+  pointer-events: none;
 }
 
 .search-box input {
@@ -217,7 +257,7 @@ h1, h2, h3, h4, .section-title, .navbar-glass {
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--ink);
-  padding: 6px 0;
+  padding: 6px 0 6px 24px;
   color: var(--ink);
   font-family: 'Pontano Sans', sans-serif;
   font-size: 1rem;

@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Listify — A todo list that feels like paper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Pontano+Sans:wght@400;600&family=Stint+Ultra+Expanded&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Design Tokens */
+    :root {
+      --paper: #FAF7F0;
+      --paper-card: #FFFFFF;
+      --ink: #2B2B2B;
+      --ink-muted: #6B6B6B;
+      --accent: #D64545;
+      --accent-hover: #B53535;
+      --accent-green: #4A7C59;
+      --rule-line: rgba(43,43,43,0.08);
+      --border: rgba(43,43,43,0.12);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Pontano Sans', sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .heading-font {
+      font-family: 'Stint Ultra Expanded', serif;
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      background-color: var(--paper);
+      z-index: 100;
+      transition: border-bottom 0.2s ease, box-shadow 0.2s ease;
+      border-bottom: 1px solid transparent;
+    }
+
+    header.scrolled {
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+    }
+
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Pontano Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-solid {
+      background-color: var(--accent);
+      color: var(--paper);
+      border: 1px solid var(--accent);
+    }
+
+    .btn-solid:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--ink);
+      border: 1px solid var(--ink);
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--ink);
+      color: var(--paper);
+    }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 24px 60px 24px;
+      text-align: center;
+      background-image: repeating-linear-gradient(var(--rule-line) 0px, var(--rule-line) 1px, transparent 1px, transparent 24px);
+      background-size: 100% 24px;
+    }
+
+    /* Ruled paper margin line */
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 40px;
+      width: 1px;
+      height: 100%;
+      background-color: rgba(214, 69, 69, 0.2);
+      pointer-events: none;
+    }
+
+    .headline-picker {
+      margin-bottom: 25px;
+    }
+
+    .hero h1 {
+      font-size: 2.8rem;
+      line-height: 1.2;
+      color: var(--ink);
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .headline-options {
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      margin-top: 12px;
+      font-style: italic;
+    }
+
+    .hero-subheadline {
+      font-size: 1.15rem;
+      color: var(--ink-muted);
+      max-width: 650px;
+      margin: 20px auto 35px auto;
+    }
+
+    .hero-ctas {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 60px;
+    }
+
+    /* Mockup Frames */
+    .mockup-frame {
+      max-width: 850px;
+      margin: 0 auto;
+      background-color: var(--paper-card);
+      border: 1px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.05);
+      overflow: hidden;
+    }
+
+    .mockup-header {
+      background-color: #F0EDE4;
+      border-bottom: 1px solid var(--ink);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mockup-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--ink-muted);
+      opacity: 0.4;
+    }
+
+    .mockup-content {
+      padding: 60px 20px;
+      text-align: center;
+      background-color: var(--paper-white);
+      color: var(--ink-muted);
+      font-style: italic;
+      border-bottom: 1px dashed var(--rule-line);
+      position: relative;
+    }
+
+    .mockup-placeholder-tag {
+      font-family: 'Stint Ultra Expanded', serif;
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      border: 2px dashed var(--accent);
+      padding: 10px 20px;
+      display: inline-block;
+      margin-bottom: 10px;
+      background: rgba(214, 69, 69, 0.02);
+    }
+
+    /* Features Grid Section */
+    .section-container {
+      max-width: 1100px;
+      margin: 80px auto;
+      padding: 0 24px;
+    }
+
+    .section-title {
+      font-size: 1.6rem;
+      text-align: center;
+      margin-bottom: 50px;
+      position: relative;
+      display: inline-block;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 100%;
+      height: 1px;
+      background-color: var(--ink);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 40px;
+    }
+
+    .feature-card {
+      padding: 30px 20px 20px 20px;
+      border-top: 1px solid var(--rule-line);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .feature-card.animate-in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .feature-icon {
+      color: var(--accent);
+      margin-bottom: 15px;
+      width: 24px;
+      height: 24px;
+    }
+
+    .feature-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .feature-desc {
+      font-size: 0.95rem;
+      color: var(--ink-muted);
+    }
+
+    /* Story Section */
+    .story-section {
+      max-width: 700px;
+      margin: 100px auto;
+      padding: 0 24px;
+    }
+
+    .story-content {
+      border-left: 3px solid var(--accent);
+      padding-left: 30px;
+      margin-left: 10px;
+    }
+
+    .story-title {
+      font-size: 1.3rem;
+      margin-bottom: 15px;
+      color: var(--ink);
+    }
+
+    .story-text {
+      font-size: 1.05rem;
+      color: var(--ink-muted);
+      margin-bottom: 15px;
+    }
+
+    /* Tech Stack Strip */
+    .tech-strip {
+      background-color: rgba(43,43,43,0.02);
+      border-top: 1px solid var(--rule-line);
+      border-bottom: 1px solid var(--rule-line);
+      padding: 24px 0;
+      text-align: center;
+      margin: 80px 0;
+    }
+
+    .tech-items {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+      font-size: 0.95rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .tech-dot {
+      color: var(--accent);
+    }
+
+    /* Showcase Section */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+      margin-top: 40px;
+    }
+
+    .showcase-item {
+      text-align: center;
+    }
+
+    .showcase-caption {
+      font-size: 0.85rem;
+      font-style: italic;
+      color: var(--ink-muted);
+      margin-top: 10px;
+    }
+
+    /* Final CTA */
+    .final-cta {
+      text-align: center;
+      padding: 100px 24px;
+      background-image: repeating-linear-gradient(var(--rule-line) 0px, var(--rule-line) 1px, transparent 1px, transparent 24px);
+      background-size: 100% 24px;
+      border-top: 1px solid var(--ink);
+    }
+
+    .final-cta h2 {
+      font-size: 2.2rem;
+      margin-bottom: 20px;
+    }
+
+    .final-cta-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 30px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--rule-line);
+      padding: 30px 24px;
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-content {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 15px;
+    }
+
+    .footer-link {
+      color: var(--ink-muted);
+      transition: color 0.2s ease;
+    }
+
+    .footer-link:hover {
+      color: var(--ink);
+    }
+
+    /* Responsiveness */
+    @media (max-width: 768px) {
+      .hero h1 {
+        font-size: 2.1rem;
+      }
+      .hero-ctas, .final-cta-buttons {
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        max-width: 280px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .nav-container {
+        flex-direction: column;
+        gap: 15px;
+      }
+      .footer-content {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header id="main-header">
+    <div class="nav-container">
+      <a href="/" class="logo">Listify</a>
+      <div class="nav-links">
+        <a href="https://github.com/Rushii0906/Listify_.git" class="btn btn-ghost" target="_blank">
+          <i data-lucide="github" style="width: 16px; height: 16px;"></i> GitHub
+        </a>
+        <a href="/app" class="btn btn-solid">
+          Live Demo <i data-lucide="arrow-right" style="width: 16px; height: 16px;"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="headline-picker">
+      <!-- Tagline option 1 is default, others are visible below as options -->
+      <h1>A todo list that feels like paper.</h1>
+      <div class="headline-options">
+        Alternative concepts: "Write it down, get it done." · "Minimalist structure for active minds."
+      </div>
+    </div>
+    
+    <p class="hero-subheadline">
+      Listify brings tactile utility to digital planning. Streamline your tasks with prioritized tags, due dates, structured Pomodoro focus sessions, and dynamic progress metrics.
+    </p>
+
+    <div class="hero-ctas">
+      <a href="/app" class="btn btn-solid">Try the Live Demo</a>
+      <a href="https://github.com/Rushii0906/Listify_.git" class="btn btn-ghost" target="_blank">
+        <i data-lucide="github" style="width: 18px; height: 18px;"></i> View on GitHub
+      </a>
+    </div>
+
+    <!-- Main mockup -->
+    <div class="mockup-frame">
+      <div class="mockup-header">
+        <div class="mockup-dot"></div>
+        <div class="mockup-dot"></div>
+        <div class="mockup-dot"></div>
+      </div>
+      <div class="mockup-content">
+        <div class="mockup-placeholder-tag">Replace with App Screenshot</div>
+        <p>Main Todo Dashboard showing task lists, filters, and Chart.js overview</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Grid -->
+  <section class="section-container">
+    <h2 class="section-title">Core Utilities</h2>
+    <div class="features-grid">
+      
+      <!-- Feature 1 -->
+      <div class="feature-card">
+        <i data-lucide="check-square" class="feature-icon"></i>
+        <h3 class="feature-title">Clean Task Management</h3>
+        <p class="feature-desc">Create, edit, complete, and delete todo items with responsive ease, storing logs dynamically in SQLite database sheets.</p>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="feature-card">
+        <i data-lucide="alert-circle" class="feature-icon"></i>
+        <h3 class="feature-title">Priority Flags</h3>
+        <p class="feature-desc">Mark key entries with low, medium, and high visual annotations (* / • / ◦) rather than loud colored distractions.</p>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="feature-card">
+        <i data-lucide="calendar" class="feature-icon"></i>
+        <h3 class="feature-title">Due Dates</h3>
+        <p class="feature-desc">Set voluntary deadlines with overdue alerts styled in notebook red to keep tabs on critical deadlines.</p>
+      </div>
+
+      <!-- Feature 4 -->
+      <div class="feature-card">
+        <i data-lucide="hourglass" class="feature-icon"></i>
+        <h3 class="feature-title">Focus Timer</h3>
+        <p class="feature-desc">Log standard 25-minute Pomodoro sessions on individual tasks, tracked directly with customizable circular timer countdowns.</p>
+      </div>
+
+      <!-- Feature 5 -->
+      <div class="feature-card">
+        <i data-lucide="pie-chart" class="feature-icon"></i>
+        <h3 class="feature-title">Progress at a Glance</h3>
+        <p class="feature-desc">Observe completed percentages and priority workloads rendered inside a modernized doughnut chart structure.</p>
+      </div>
+
+      <!-- Feature 6 -->
+      <div class="feature-card">
+        <i data-lucide="search" class="feature-icon"></i>
+        <h3 class="feature-title">Search & Filter</h3>
+        <p class="feature-desc">Instantly query titles and notes client-side, composing filters dynamically with zero database lag.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Story Section -->
+  <section class="story-section">
+    <div class="story-content">
+      <h2 class="story-title">Why I Built This</h2>
+      <p class="story-text">
+        Listify was created to address the friction in modern task management tools. By removing heavy dashboards, gamified stats, and notification popups, Listify gets back to what makes planning work: write it down, read it clearly, and focus on the task.
+      </p>
+      <p class="story-text">
+        In building this, I integrated a Python Flask environment with Flask-SQLAlchemy databases and Flask-Migrate schema tracking. The client-side logic leverages vanilla JS for search index generation, custom SVG timers, and Chart.js reporting systems.
+      </p>
+    </div>
+  </section>
+
+  <!-- Tech Stack Strip -->
+  <div class="tech-strip">
+    <div class="tech-items">
+      <span>Flask</span> <span class="tech-dot">·</span>
+      <span>SQLAlchemy</span> <span class="tech-dot">·</span>
+      <span>SQLite</span> <span class="tech-dot">·</span>
+      <span>Vanilla JS</span> <span class="tech-dot">·</span>
+      <span>Chart.js</span> <span class="tech-dot">·</span>
+      <span>Flask-Migrate</span>
+    </div>
+  </div>
+
+  <!-- Showcase / Screenshots -->
+  <section class="section-container">
+    <h2 class="section-title">Visual Showcase</h2>
+    <div class="showcase-grid">
+      
+      <div class="showcase-item">
+        <div class="mockup-frame">
+          <div class="mockup-header">
+            <div class="mockup-dot"></div>
+            <div class="mockup-dot"></div>
+          </div>
+          <div class="mockup-content">
+            <div class="mockup-placeholder-tag">Screenshot Placeholder</div>
+            <p>Task Editing Form Page</p>
+          </div>
+        </div>
+        <p class="showcase-caption">Pre-filled task editor view</p>
+      </div>
+
+      <div class="showcase-item">
+        <div class="mockup-frame">
+          <div class="mockup-header">
+            <div class="mockup-dot"></div>
+            <div class="mockup-dot"></div>
+          </div>
+          <div class="mockup-content">
+            <div class="mockup-placeholder-tag">Screenshot Placeholder</div>
+            <p>Pomodoro Focus Timer</p>
+          </div>
+        </div>
+        <p class="showcase-caption">25-minute countdown in action</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="final-cta">
+    <h2>Give it a try —</h2>
+    <div class="final-cta-buttons">
+      <a href="/app" class="btn btn-solid">Try the Live Demo</a>
+      <a href="https://github.com/Rushii0906/Listify_.git" class="btn btn-ghost" target="_blank">
+        <i data-lucide="github" style="width: 18px; height: 18px;"></i> View on GitHub
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-content">
+      <span>Built by Rushii0906 · 2026</span>
+      <div class="footer-links">
+        <a href="https://github.com/Rushii0906" class="footer-link" target="_blank" title="GitHub Profile">
+          <i data-lucide="github" style="width: 20px; height: 20px;"></i>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // Sticky Nav border trigger on scroll
+    const header = document.getElementById('main-header');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 40) {
+        header.classList.add('scrolled');
+      } else {
+        header.classList.remove('scrolled');
+      }
+    });
+
+    // IntersectionObserver for features slide-in
+    const featureCards = document.querySelectorAll('.feature-card');
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('animate-in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    featureCards.forEach(card => {
+      observer.observe(card);
+    });
+  </script>
+</body>
+</html>

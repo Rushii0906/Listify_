@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link href="https://fonts.googleapis.com/css2?family=Pontano+Sans:wght@300..700&family=Stint+Ultra+Expanded&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
 
@@ -26,7 +27,7 @@
         {% set default_priority = entered_priority if entered_priority is defined else 'medium' %}
         {% set default_due_date = entered_due_date if entered_due_date is defined else '' %}
 
-        <form action="/" method="POST" class="todo-form">
+        <form action="/app" method="POST" class="todo-form">
           <div class="form-group">
             <label for="title">Todo Title</label>
             <input type="text" name="title" id="title" placeholder="e.g. Do Homework" value="{{ default_title }}" required maxlength="100">
@@ -62,7 +63,13 @@
         <h2 class="section-title">Overview</h2>
         <p class="today-date">{{ today }}</p>
         <div class="chart-container">
-          <canvas id="progressChart" width="280" height="280"></canvas>
+          <div class="chart-wrapper">
+            <canvas id="progressChart" width="280" height="280"></canvas>
+            <div id="chart-center-text" class="chart-center-text">
+              <span id="chart-percent">0%</span>
+              <span class="chart-label">Done</span>
+            </div>
+          </div>
         </div>
         <div class="pomodoro-global-stats" id="global-pomodoros-text">
           🍅 0 focus sessions logged
@@ -79,6 +86,7 @@
       <!-- Search & Filters Toolbar -->
       <div class="toolbar">
         <div class="search-box">
+          <i data-lucide="search" class="search-icon-inside"></i>
           <input type="text" id="search-input" placeholder="Find a task..." autocomplete="off">
         </div>
         
@@ -153,12 +161,21 @@
                   <!-- Timestamps & Due Dates -->
                   <td>
                     <div class="task-dates">
-                      <span class="created-at">{{ todo.date_created.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                      <span class="created-at">
+                        <i data-lucide="calendar" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 2px;"></i>
+                        {{ todo.date_created.strftime('%Y-%m-%d %H:%M:%S') }}
+                      </span>
                       {% if todo.due_date %}
                         {% if todo.due_date < today_date and not todo.completed %}
-                          <span class="due-date overdue">Due {{ todo.due_date.strftime('%b %d') }} (overdue)</span>
+                          <span class="due-date overdue">
+                            <i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 2px;"></i>
+                            Due {{ todo.due_date.strftime('%b %d') }} (overdue)
+                          </span>
                         {% else %}
-                          <span class="due-date">Due {{ todo.due_date.strftime('%b %d') }}</span>
+                          <span class="due-date">
+                            <i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 2px;"></i>
+                            Due {{ todo.due_date.strftime('%b %d') }}
+                          </span>
                         {% endif %}
                       {% endif %}
                     </div>
@@ -167,15 +184,28 @@
                   <!-- Action Buttons -->
                   <td>
                     <div class="action-buttons">
-                      <button class="btn btn-icon pomo-btn" data-todo-id="{{ todo.Sno }}" data-todo-title="{{ todo.title|escape }}" onclick="openPomodoro(this.dataset.todoId, this.dataset.todoTitle)" title="Focus Task">▶ Focus</button>
-                      <a href="/edit/{{ todo.Sno }}" class="btn btn-icon edit-btn" title="Edit Task">✎ Edit</a>
+                      <button class="btn btn-icon pomo-btn" data-todo-id="{{ todo.Sno }}" data-todo-title="{{ todo.title|escape }}" onclick="openPomodoro(this.dataset.todoId, this.dataset.todoTitle)" title="Focus Task">
+                        <i data-lucide="play" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i> Focus
+                      </button>
+                      
+                      <a href="/edit/{{ todo.Sno }}" class="btn btn-icon edit-btn" title="Edit Task">
+                        <i data-lucide="pencil" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i> Edit
+                      </a>
                       
                       <form action="/toggle/{{ todo.Sno }}" method="POST" style="display: inline;">
-                        <button type="submit" class="btn btn-icon toggle-btn">{% if todo.completed %}Undo{% else %}Done{% endif %}</button>
+                        <button type="submit" class="btn btn-icon toggle-btn">
+                          {% if todo.completed %}
+                            <i data-lucide="rotate-ccw" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i> Undo
+                          {% else %}
+                            <i data-lucide="check" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i> Done
+                          {% endif %}
+                        </button>
                       </form>
 
                       <form action="/delete/{{ todo.Sno }}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this task?');">
-                        <button type="submit" class="btn btn-icon delete-btn">Delete</button>
+                        <button type="submit" class="btn btn-icon delete-btn">
+                          <i data-lucide="trash-2" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i> Delete
+                        </button>
                       </form>
                     </div>
                   </td>
@@ -211,15 +241,24 @@
       <div id="pomo-notification" class="pomo-toast">Logged 1 pomodoro 🍅</div>
 
       <div class="timer-controls">
-        <button id="timer-start" class="btn btn-pomo">Start</button>
-        <button id="timer-pause" class="btn btn-pomo" disabled>Pause</button>
-        <button id="timer-reset" class="btn btn-pomo">Reset</button>
+        <button id="timer-start" class="btn btn-pomo">
+          <i data-lucide="play" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 2px;"></i> Start
+        </button>
+        <button id="timer-pause" class="btn btn-pomo" disabled>
+          <i data-lucide="pause" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 2px;"></i> Pause
+        </button>
+        <button id="timer-reset" class="btn btn-pomo">
+          <i data-lucide="rotate-ccw" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 2px;"></i> Reset
+        </button>
       </div>
     </div>
   </div>
 
   <!-- Real-time Filtering, Sorting, Searching and Pomodoro JS -->
   <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
     // Filtering, Search, and Sort state variables
     let currentFilter = 'all';
     let searchQuery = '';
