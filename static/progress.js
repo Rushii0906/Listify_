@@ -1,33 +1,64 @@
-const scriptTag = document.currentScript;
-const urlParams = new URLSearchParams(scriptTag.src.split('?')[1]);
+let progressChartInstance = null;
 
-const totalTodos = parseInt(urlParams.get('total')) || 0;
-const completedTodos = parseInt(urlParams.get('completed')) || 0;
-const incompleteTodos = Math.max(totalTodos - completedTodos, 0);
-
-const ctx = document.getElementById('progressChart').getContext('2d');
-
-new Chart(ctx, {
-  type: 'doughnut',
-  data: {
-    labels: ['Completed', 'Incomplete'],
-    datasets: [{
-      data: [completedTodos, incompleteTodos],
-      backgroundColor: ['#00FFAB', '#FF5F7E'],
-      borderWidth: 1
-    }]
-  },
-  options: {
-    cutout: '70%',
-    plugins: {
-      legend: {
-        labels: {
-          color: '#fff',
-          font: {
-            size: 13
-          }
-        }
+function updateStatsAndChart() {
+  fetch('/api/stats')
+    .then(response => response.json())
+    .then(data => {
+      // Update global pomodoro text
+      const globalTextEl = document.getElementById('global-pomodoros-text');
+      if (globalTextEl) {
+        globalTextEl.textContent = `🍅 ${data.total_pomodoros} focus sessions logged`;
       }
-    }
-  }
+
+      const completed = data.completed || 0;
+      const incomplete = data.incomplete || 0;
+
+      const ctx = document.getElementById('progressChart');
+      if (!ctx) return;
+
+      if (progressChartInstance) {
+        // Update existing chart data
+        progressChartInstance.data.datasets[0].data = [completed, incomplete];
+        progressChartInstance.update();
+      } else {
+        // Create new chart
+        const ctx2d = ctx.getContext('2d');
+        progressChartInstance = new Chart(ctx2d, {
+          type: 'doughnut',
+          data: {
+            labels: ['Completed', 'Incomplete'],
+            datasets: [{
+              data: [completed, incomplete],
+              backgroundColor: ['#4B8F6C', '#D64545'],
+              borderWidth: 1,
+              borderColor: '#2B2B2B'
+            }]
+          },
+          options: {
+            cutout: '70%',
+            responsive: true,
+            plugins: {
+              legend: {
+                labels: {
+                  color: '#2B2B2B',
+                  font: {
+                    family: 'Pontano Sans',
+                    size: 13
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    })
+    .catch(err => console.error('Error fetching stats:', err));
+}
+
+// Expose globally so index.html can trigger updates
+window.updateStatsAndChart = updateStatsAndChart;
+
+// Run on page load
+document.addEventListener('DOMContentLoaded', () => {
+  updateStatsAndChart();
 });

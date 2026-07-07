@@ -2,78 +2,434 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>My Todo App</title>
+  <title>Listify - Todo Dashboard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Pontano+Sans:wght@300..700&family=Stint+Ultra+Expanded&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
-  <div class="navbar-glass">My Todo Dashboard</div>
+  <div class="navbar-glass">Listify</div>
 
   <div class="dashboard">
-    <!-- Left Column -->
+    <!-- Left Column: Add Todo -->
     <div class="left-column">
-      <h2 class="section-title">Add Your Todo</h2>
-      <form action="/" method="POST" class="todo-form">
-        <label for="title">Todo Title</label>
-        <input type="text" name="title" id="title" placeholder="e.g. Do Homework" required>
+      <div class="notebook-page form-card">
+        <h2 class="section-title">Add Your Todo</h2>
+        
+        {% if error %}
+          <div class="error-msg">{{ error }}</div>
+        {% endif %}
 
-        <label for="desc">Todo Description</label>
-        <input type="text" name="desc" id="desc" placeholder="e.g. Finish assignment" required>
+        {% set default_title = entered_title if entered_title is defined else '' %}
+        {% set default_desc = entered_desc if entered_desc is defined else '' %}
+        {% set default_priority = entered_priority if entered_priority is defined else 'medium' %}
+        {% set default_due_date = entered_due_date if entered_due_date is defined else '' %}
 
-        <button type="submit">Submit</button>
-      </form>
+        <form action="/" method="POST" class="todo-form">
+          <div class="form-group">
+            <label for="title">Todo Title</label>
+            <input type="text" name="title" id="title" placeholder="e.g. Do Homework" value="{{ default_title }}" required maxlength="100">
+          </div>
+
+          <div class="form-group">
+            <label for="desc">Todo Description</label>
+            <input type="text" name="desc" id="desc" placeholder="e.g. Finish assignment" value="{{ default_desc }}" required maxlength="500">
+          </div>
+
+          <div class="form-group">
+            <label for="priority">Priority</label>
+            <select name="priority" id="priority">
+              <option value="low" {% if default_priority == 'low' %}selected{% endif %}>Low</option>
+              <option value="medium" {% if default_priority == 'medium' %}selected{% endif %}>Medium</option>
+              <option value="high" {% if default_priority == 'high' %}selected{% endif %}>High</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="due_date">Due Date (optional)</label>
+            <input type="date" name="due_date" id="due_date" value="{{ default_due_date }}">
+          </div>
+
+          <button type="submit">Submit</button>
+        </form>
+      </div>
     </div>
 
-    <!-- Right Column -->
+    <!-- Right Column: Stats & Chart -->
     <div class="right-column">
-      <h2 class="section-title">Overview</h2>
-      <p style="text-align:center;">{{ today }}</p>
-      <canvas id="progressChart" width="280" height="280"></canvas>
+      <div class="notebook-page stats-card">
+        <h2 class="section-title">Overview</h2>
+        <p class="today-date">{{ today }}</p>
+        <div class="chart-container">
+          <canvas id="progressChart" width="280" height="280"></canvas>
+        </div>
+        <div class="pomodoro-global-stats" id="global-pomodoros-text">
+          🍅 0 focus sessions logged
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Todo List Table -->
+  <!-- Todo List Section -->
   <div class="container">
-    <h2 class="section-title">Your Todos</h2>
-    <div class="todo-list">
-      {% if allTodo %}
-        <table>
-          <thead>
-            <tr>
-              <th>Sno</th>
-              <th>Title</th>
-              <th>Description</th>
-              <th>Time</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for todo in allTodo %}
-              <tr class="{{ 'completed' if todo.completed }}">
-                <td>{{ todo.Sno }}</td>
-                <td>{{ todo.title }}</td>
-                <td>{{ todo.desc }}</td>
-                <td>{{ todo.date_created.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-                <td>
-                  <div class="action-buttons">
-                    <a href="/toggle/{{ todo.Sno }}" class="btn toggle">Mark Done</a>
-                    <a href="/delete/{{ todo.Sno }}" class="btn delete">Delete</a>
-                  </div>
-                </td>
+    <div class="notebook-page list-card">
+      <h2 class="section-title">Your Todos</h2>
+
+      <!-- Search & Filters Toolbar -->
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="Find a task..." autocomplete="off">
+        </div>
+        
+        <div class="filter-tabs">
+          <button class="filter-tab active" data-filter="all">All</button>
+          <button class="filter-tab" data-filter="high">High</button>
+          <button class="filter-tab" data-filter="medium">Medium</button>
+          <button class="filter-tab" data-filter="low">Low</button>
+        </div>
+
+        <div class="sort-box">
+          <label for="sort-select">Sort:</label>
+          <select id="sort-select">
+            <option value="newest">Newest</option>
+            <option value="due">Due Soonest</option>
+            <option value="priority">Priority</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tasks List Table -->
+      <div class="todo-list">
+        {% if allTodo %}
+          <table id="todos-table">
+            <thead>
+              <tr>
+                <th style="width: 5%;">#</th>
+                <th style="width: 45%; text-align: left;">Task</th>
+                <th style="width: 25%;">Time / Due Date</th>
+                <th style="width: 25%;">Actions</th>
               </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <div class="empty-state">No todos yet. Add something!</div>
-      {% endif %}
+            </thead>
+            <tbody id="todos-tbody">
+              {% for todo in allTodo %}
+                <tr class="todo-row {{ 'completed' if todo.completed }}" 
+                    data-sno="{{ todo.Sno }}"
+                    data-title="{{ todo.title|lower }}"
+                    data-desc="{{ todo.desc|lower }}"
+                    data-priority="{{ todo.priority }}"
+                    data-priority-val="{% if todo.priority == 'high' %}3{% elif todo.priority == 'medium' %}2{% else %}1{% endif %}"
+                    data-due="{{ todo.due_date.strftime('%Y-%m-%d') if todo.due_date else '9999-12-31' }}"
+                    data-created="{{ todo.date_created.strftime('%Y-%m-%d %H:%M:%S') }}"
+                    data-completed="{{ 'true' if todo.completed else 'false' }}">
+                  
+                  <!-- Sno -->
+                  <td>{{ loop.index }}</td>
+                  
+                  <!-- Title & Desc -->
+                  <td style="text-align: left;">
+                    <div class="task-details">
+                      <div class="task-title-row">
+                        {% if todo.priority == 'high' %}
+                          <span class="priority-marker priority-high" title="High Priority">*</span>
+                        {% elif todo.priority == 'medium' %}
+                          <span class="priority-marker priority-medium" title="Medium Priority">•</span>
+                        {% else %}
+                          <span class="priority-marker priority-low" title="Low Priority">◦</span>
+                        {% endif %}
+                        <span class="task-title">{{ todo.title }}</span>
+                        
+                        <!-- Pomo badge -->
+                        <span class="task-pomos" id="pomo-count-{{ todo.Sno }}">
+                          {% if todo.pomodoros|length > 0 %}
+                            <span class="pomo-badge" title="{{ todo.pomodoros|length }} Pomodoros logged">🍅 x{{ todo.pomodoros|length }}</span>
+                          {% endif %}
+                        </span>
+                      </div>
+                      <div class="task-desc">{{ todo.desc }}</div>
+                    </div>
+                  </td>
+                  
+                  <!-- Timestamps & Due Dates -->
+                  <td>
+                    <div class="task-dates">
+                      <span class="created-at">{{ todo.date_created.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                      {% if todo.due_date %}
+                        {% if todo.due_date < today_date and not todo.completed %}
+                          <span class="due-date overdue">Due {{ todo.due_date.strftime('%b %d') }} (overdue)</span>
+                        {% else %}
+                          <span class="due-date">Due {{ todo.due_date.strftime('%b %d') }}</span>
+                        {% endif %}
+                      {% endif %}
+                    </div>
+                  </td>
+                  
+                  <!-- Action Buttons -->
+                  <td>
+                    <div class="action-buttons">
+                      <button class="btn btn-icon pomo-btn" onclick="openPomodoro({{ todo.Sno }}, '{{ todo.title|escape }}')" title="Focus Task">▶ Focus</button>
+                      <a href="/edit/{{ todo.Sno }}" class="btn btn-icon edit-btn" title="Edit Task">✎ Edit</a>
+                      
+                      <form action="/toggle/{{ todo.Sno }}" method="POST" style="display: inline;">
+                        <button type="submit" class="btn btn-icon toggle-btn">{% if todo.completed %}Undo{% else %}Done{% endif %}</button>
+                      </form>
+
+                      <form action="/delete/{{ todo.Sno }}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this task?');">
+                        <button type="submit" class="btn btn-icon delete-btn">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div id="search-empty-state" class="empty-state" style="display: none;">No tasks match your filters.</div>
+        {% else %}
+          <div class="empty-state">No todos yet. Add something!</div>
+        {% endif %}
+      </div>
     </div>
   </div>
+
+  <!-- Pomodoro Timer Modal -->
+  <div id="pomodoro-modal" class="pomodoro-overlay">
+    <div class="notebook-page pomodoro-card">
+      <div class="torn-top"></div>
+      <button class="modal-close" onclick="closePomodoro()">✕</button>
+      <h2 class="pomo-header">Pomodoro Session</h2>
+      <h3 id="pomo-task-title" class="pomo-task-title">Task Name</h3>
+      
+      <div class="timer-display">
+        <svg class="timer-svg" width="200" height="200" viewBox="0 0 200 200">
+          <circle class="timer-bg" cx="100" cy="100" r="85" stroke-width="6" fill="none" />
+          <circle id="timer-progress" class="timer-fg" cx="100" cy="100" r="85" stroke-width="6" fill="none"
+                  stroke-dasharray="534" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 100 100)" />
+        </svg>
+        <div id="timer-time" class="timer-text">25:00</div>
+      </div>
+
+      <div id="pomo-notification" class="pomo-toast">Logged 1 pomodoro 🍅</div>
+
+      <div class="timer-controls">
+        <button id="timer-start" class="btn btn-pomo">Start</button>
+        <button id="timer-pause" class="btn btn-pomo" disabled>Pause</button>
+        <button id="timer-reset" class="btn btn-pomo">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-time Filtering, Sorting, Searching and Pomodoro JS -->
+  <script>
+    // Filtering, Search, and Sort state variables
+    let currentFilter = 'all';
+    let searchQuery = '';
+    let currentSort = 'newest';
+
+    const searchInput = document.getElementById('search-input');
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    const sortSelect = document.getElementById('sort-select');
+    const rows = document.querySelectorAll('.todo-row');
+    const tbody = document.getElementById('todos-tbody');
+    const searchEmptyState = document.getElementById('search-empty-state');
+
+    // Attach search listener
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        applyFiltersAndSort();
+      });
+    }
+
+    // Attach filter tab listeners
+    filterTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        filterTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentFilter = tab.getAttribute('data-filter');
+        applyFiltersAndSort();
+      });
+    });
+
+    // Attach sort listener
+    if (sortSelect) {
+      sortSelect.addEventListener('change', (e) => {
+        currentSort = e.target.value;
+        applyFiltersAndSort();
+      });
+    }
+
+    function applyFiltersAndSort() {
+      if (!tbody) return;
+
+      let visibleCount = 0;
+      let arrayRows = Array.from(rows);
+
+      // Filter rows
+      arrayRows.forEach(row => {
+        const title = row.getAttribute('data-title');
+        const desc = row.getAttribute('data-desc');
+        const priority = row.getAttribute('data-priority');
+        
+        const matchesFilter = (currentFilter === 'all' || priority === currentFilter);
+        const matchesSearch = (searchQuery === '' || title.includes(searchQuery) || desc.includes(searchQuery));
+
+        if (matchesFilter && matchesSearch) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      // Handle Empty State for search / filters
+      if (rows.length > 0) {
+        if (visibleCount === 0) {
+          searchEmptyState.style.display = 'block';
+        } else {
+          searchEmptyState.style.display = 'none';
+        }
+      }
+
+      // Sort rows
+      arrayRows.sort((a, b) => {
+        if (currentSort === 'newest') {
+          const aCreated = a.getAttribute('data-created');
+          const bCreated = b.getAttribute('data-created');
+          return bCreated.localeCompare(aCreated); // Newest first
+        } else if (currentSort === 'due') {
+          const aDue = a.getAttribute('data-due');
+          const bDue = b.getAttribute('data-due');
+          return aDue.localeCompare(bDue); // Soonest first
+        } else if (currentSort === 'priority') {
+          const aPriorityVal = parseInt(a.getAttribute('data-priority-val'));
+          const bPriorityVal = parseInt(b.getAttribute('data-priority-val'));
+          return bPriorityVal - aPriorityVal; // Highest priority first
+        }
+        return 0;
+      });
+
+      // Re-append sorted rows to tbody
+      arrayRows.forEach(row => tbody.appendChild(row));
+    }
+
+    // Pomodoro Timer logic
+    let timerInterval = null;
+    let timerRemaining = 1500; // 25 minutes in seconds
+    let activeTodoId = null;
+    let isPaused = true;
+    const CIRCUMFERENCE = 534; // 2 * pi * 85 approx.
+
+    const modal = document.getElementById('pomodoro-modal');
+    const timerProgress = document.getElementById('timer-progress');
+    const timerTime = document.getElementById('timer-time');
+    const btnStart = document.getElementById('timer-start');
+    const btnPause = document.getElementById('timer-pause');
+    const btnReset = document.getElementById('timer-reset');
+    const pomoNotification = document.getElementById('pomo-notification');
+
+    function openPomodoro(todoId, todoTitle) {
+      activeTodoId = todoId;
+      document.getElementById('pomo-task-title').textContent = todoTitle;
+      modal.style.display = 'flex';
+      
+      // Notify server we started
+      fetch(`/pomodoro/start/${todoId}`, { method: 'POST' });
+      
+      resetTimer();
+    }
+
+    function closePomodoro() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      modal.style.display = 'none';
+    }
+
+    function updateProgress(percent) {
+      const offset = CIRCUMFERENCE - (percent / 100) * CIRCUMFERENCE;
+      timerProgress.style.strokeDashoffset = offset;
+    }
+
+    function updateTimerText() {
+      const minutes = Math.floor(timerRemaining / 60);
+      const seconds = timerRemaining % 60;
+      timerTime.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      isPaused = false;
+      btnStart.disabled = true;
+      btnPause.disabled = false;
+      
+      timerInterval = setInterval(() => {
+        if (timerRemaining > 0) {
+          timerRemaining--;
+          updateTimerText();
+          const percent = ((1500 - timerRemaining) / 1500) * 100;
+          updateProgress(percent);
+        } else {
+          // Timer finished
+          clearInterval(timerInterval);
+          timerInterval = null;
+          logPomodoro();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      isPaused = true;
+      btnStart.disabled = false;
+      btnPause.disabled = true;
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRemaining = 1500;
+      isPaused = true;
+      btnStart.disabled = false;
+      btnPause.disabled = true;
+      updateTimerText();
+      updateProgress(0);
+    }
+
+    function logPomodoro() {
+      if (!activeTodoId) return;
+
+      fetch(`/pomodoro/log/${activeTodoId}`, { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'success') {
+            // Show toast confirmation
+            pomoNotification.classList.add('show');
+            setTimeout(() => {
+              pomoNotification.classList.remove('show');
+            }, 3000);
+
+            // Update task badge dynamically
+            const badgeSpan = document.getElementById(`pomo-count-${activeTodoId}`);
+            if (badgeSpan) {
+              badgeSpan.innerHTML = `<span class="pomo-badge" title="${data.pomodoros_count} Pomodoros logged">🍅 x${data.pomodoros_count}</span>`;
+            }
+
+            // Update global stats
+            if (window.updateStatsAndChart) {
+              window.updateStatsAndChart();
+            }
+            
+            resetTimer();
+          }
+        });
+    }
+
+    btnStart.addEventListener('click', startTimer);
+    btnPause.addEventListener('click', pauseTimer);
+    btnReset.addEventListener('click', resetTimer);
+  </script>
 
   <!-- External JS for Progress Chart -->
-  <script src="{{ url_for('static', filename='progress.js') }}?total={{ total }}&completed={{ completed }}"></script>
+  <script src="{{ url_for('static', filename='progress.js') }}"></script>
 </body>
 </html>
-
-

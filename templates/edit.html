@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Edit Todo - Listify</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Pontano+Sans:wght@300..700&family=Stint+Ultra+Expanded&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="navbar-glass">Listify</div>
+
+  <div class="container container-small">
+    <div class="notebook-page edit-card">
+      <h2 class="section-title">Edit Todo</h2>
+      
+      {% if error %}
+        <div class="error-msg">{{ error }}</div>
+      {% endif %}
+
+      <form action="/edit/{{ todo.Sno }}" method="POST" class="todo-form">
+        <div class="form-group">
+          <label for="title">Todo Title</label>
+          <input type="text" name="title" id="title" placeholder="e.g. Do Homework" value="{{ entered_title }}" required maxlength="100">
+        </div>
+
+        <div class="form-group">
+          <label for="desc">Todo Description</label>
+          <input type="text" name="desc" id="desc" placeholder="e.g. Finish assignment" value="{{ entered_desc }}" required maxlength="500">
+        </div>
+
+        <div class="form-group">
+          <label for="priority">Priority</label>
+          <select name="priority" id="priority">
+            <option value="low" {% if entered_priority == 'low' %}selected{% endif %}>Low</option>
+            <option value="medium" {% if entered_priority == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="high" {% if entered_priority == 'high' %}selected{% endif %}>High</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="due_date">Due Date (optional)</label>
+          <input type="date" name="due_date" id="due_date" value="{{ entered_due_date }}">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-save">Save Changes</button>
+          <a href="/" class="btn btn-cancel">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -38,3 +38,23 @@ Follow the steps below to run this project locally.
 ```bash
 git clone https://github.com/your-username/todo-progress-tracker.git
 cd todo-progress-tracker
+
+### 2. Database Migrations
+
+This project uses **Flask-Migrate** to track database schema alterations. If you pull down updates or run the project for the first time, execute the upgrade command:
+
+```bash
+# Apply migrations to the local todo.db database
+flask db upgrade
+```
+
+To create a new migration after editing the model in `app.py`:
+
+```bash
+# Generate the migration script
+flask db migrate -m "Description of model edits"
+
+# Apply migrations
+flask db upgrade
+```
+
