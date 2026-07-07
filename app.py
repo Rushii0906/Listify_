@@ -194,6 +194,11 @@ def stats():
         "total_pomodoros": total_pomodoros
     }
 
+@app.errorhandler(500)
+def internal_error(error):
+    import traceback
+    return "<pre>" + traceback.format_exc() + "</pre>", 500
+
 if __name__ == "__main__":
     app.run(host='0.0.0.0', debug=True)
 
